@@ -6,12 +6,11 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
- 
+  provider = "postgresql"
+  url      = env("DIRECT_URL")
 }
 
 model User {
@@ -19,4 +18,75 @@ model User {
   mobile    String   @unique
   name      String?
   createdAt DateTime @default(now())
+
+  familyMembers   FamilyMember[]
+  createdFamilies Family[]
+}
+
+model Patient {
+  id        Int      @id @default(autoincrement())
+  name      String
+  mobile    String
+  dob       DateTime?
+  gender    String?
+  familyId  Int
+  createdAt DateTime @default(now())
+
+  family    Family   @relation(fields: [familyId], references: [id])
+  reports   Report[]
+  tokens    AccessToken[]
+}
+
+model Family {
+  id        Int      @id @default(autoincrement())
+  createdBy Int
+  createdAt DateTime @default(now())
+
+  creator   User          @relation(fields: [createdBy], references: [id])
+  members   FamilyMember[]
+  patients  Patient[]
+}
+
+model FamilyMember {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  familyId  Int
+  relation  String
+  status    String   @default("PENDING")
+  joinedAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+   user      User     @relation(fields: [userId], references: [id])
+  family    Family   @relation(fields: [familyId], references: [id])
+
+  @@unique([userId, familyId])
+}
+
+model Report {
+  id         Int      @id @default(autoincrement())
+  patientId  Int
+  reportType String
+  fileUrl    String
+  uploadedAt DateTime @default(now())
+  isArchived Boolean  @default(false)
+  patient    Patient  @relation(fields: [patientId], references: [id])
+}
+
+model Lab {
+  id            Int      @id @default(autoincrement())
+  name          String
+  contactNumber String
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model AccessToken {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  token     String   @unique
+  expiresAt DateTime
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  patient   Patient  @relation(fields: [patientId], references: [id])
 }
